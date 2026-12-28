@@ -35,6 +35,7 @@ summary{min-height:44px;font-weight:700;cursor:pointer;padding:8px 0}
 .s span{display:block;font-size:19px;line-height:1.5;font-weight:600}.s small{display:block;font-size:14px}
 label{display:block;margin-top:12px}select{width:100%;background:var(--card);font-size:16px}
 .tip{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;font-size:15px}
+#loop[aria-pressed=true]{background:var(--soft);font-weight:700}
 audio{width:100%;margin-top:12px}.gap{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body><main>
@@ -42,7 +43,8 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
  <h1>かげトレ</h1><p id="total"></p>
  <div class="card"><p class="sm" id="kind"></p><h2 id="ttl"></h2>
   <div class="wave two" aria-hidden="true"></div>
-  <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p></div>
+  <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p>
+  <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button></div>
  <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
   <button class="gap" id="share" style="width:100%">今日の記録を家族に送る</button><p class="sm" id="smsg" role="status"></p></div>
  <div class="card"><details><summary>ほかの英文を選ぶ</summary><div class="list" id="list"></div></details>
@@ -58,6 +60,7 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
   <div class="wave" id="wave" aria-hidden="true"></div>
   <div id="txt"></div><div class="tip" id="tip"></div>
   <button class="big gap" id="play"></button>
+  <button class="gap" id="loop" style="width:100%" hidden></button>
   <p id="msg" class="sm" role="status"></p>
   <div id="cmp" hidden><p class="sm gap">自分の声</p><audio id="mine" controls playsinline></audio><button class="gap" id="model" style="width:100%">お手本を聞く</button></div>
   <div id="rate" class="gap" hidden><p>今日の手ごたえは?</p><div class="row gap"><button data-r="1">むずかしい</button><button data-r="2">まあまあ</button><button data-r="3">言えた!</button></div></div>
@@ -104,7 +107,7 @@ const P=[
 {
 const $=i=>document.getElementById(i),KEY='kagetore1',syn=window.speechSynthesis;
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let S={done:{},rate:{},speed:'.8',voice:''};
+let S={done:{},rate:{},speed:'.8',voice:'',loop:false};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('smsg').textContent='この画面では記録を保存できません。'}};
 document.querySelectorAll('.wave').forEach(w=>w.innerHTML=Array.from({length:22},(_,n)=>`<i style="--n:${n};--h:${(.4+.6*Math.abs(Math.sin(n*1.7)*Math.cos(n*.45))).toFixed(2)}"></i>`).join(''));
@@ -167,19 +170,33 @@ const STEP=[
  ['録音して聞きくらべ','お手本を追いかけて声を出そう。お手本が終わると録音も止まるよ。','録音スタート']];
 const lines=()=>P[cur][1].map(x=>x[0]);
 const speedNow=()=>step===2?Math.max(.6,+S.speed-.1):+S.speed;
+// ---- くり返し:シャドウイングの画面だけ。止めるまで続ける ----
+const looping=()=>S.loop&&step===3;
+function drawLoop(){$('loop').hidden=step!==3;$('loop').setAttribute('aria-pressed',!!S.loop);$('loop').textContent=S.loop?'くり返し:オン(止めるまで続くよ)':'くり返し:オフ'}
+async function rest(me){for(let i=0;i<20&&me===run&&looping();i++)await new Promise(r=>setTimeout(r,50));return me===run&&looping()}
+// くり返し中に画面が自動で消えると音も止まるので、点けたままにする
+let lock=null,want=false;
+async function awake(on){want=on;
+ if(!on){lock?.release().catch(()=>{});lock=null;return}
+ if(lock&&!lock.released)return;
+ try{const l=await navigator.wakeLock.request('screen');if(want)lock=l;else l.release()}catch{}}
 function draw(){
  stop();played=false;busy=false;const[a,b,c]=STEP[step];
  $('sh').textContent=a;$('sd').textContent=b;$('play').textContent=c;$('msg').textContent='';
  $('bar').innerHTML=STEP.map((_,i)=>`<i class="${i<=step?'y':''}"></i>`).join('');
  $('txt').innerHTML=step===1||step===2?P[cur][1].map((x,i)=>`<button class="s" data-s="${i}"><span lang="en">${x[0]}</span>${step===1?`<small>${x[1]}</small>`:''}</button>`).join(''):'';
  $('tip').hidden=step!==1&&step!==2;$('tip').textContent='音のコツ:'+P[cur][2];
- $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;
+ $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;drawLoop();
  $('next').hidden=step===4;$('next').textContent='次へ';show('train')}
 function endRec(){if(rec){const r=rec;rec=null;r.drop=true;try{r.m.state!=='inactive'&&r.m.stop()}catch{}r.s.getTracks().forEach(t=>t.stop())}session('playback')}
 async function play(list=lines(),rate=speedNow(),base=0){
  if(busy){stop();return}
  busy=true;$('mine').pause();$('msg').textContent='';$('play').textContent='止める';
- const pr=speak(list,rate,i=>{$('wave').classList.add('on');mark(base+i)}),me=run,ok=await pr;
+ let me,ok;
+ do{if(looping())awake(true);
+  const pr=speak(list,rate,i=>{$('wave').classList.add('on');mark(base+i)});me=run;ok=await pr;
+  if(ok&&me===run)$('wave').classList.remove('on')}while(ok&&await rest(me));
+ awake(false);
  if(me!==run&&busy===false)return ok;
  $('wave').classList.remove('on');mark(-1);busy=false;
  $('play').textContent=step===4?(url?'録音しなおす':'録音スタート'):'もう一度';
@@ -202,6 +219,8 @@ async function record(){
  setTimeout(()=>{if(rec===r&&r.m.state!=='inactive')r.m.stop()},1200)}
 function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');draw()}
 $('go').onclick=()=>begin(cur);
+$('short').onclick=()=>{begin(cur);step=3;draw()};
+$('loop').onclick=()=>{S.loop=!S.loop;save();drawLoop();if(busy)awake(S.loop)};
 $('list').onclick=e=>{const b=e.target.closest('[data-p]');if(b)begin(+b.dataset.p)};
 $('play').onclick=()=>step===4?record():play();
 $('txt').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;if(busy){stop();await new Promise(r=>setTimeout(r,30))}busy=false;const i=+b.dataset.s;play([lines()[i]],speedNow(),i)};
