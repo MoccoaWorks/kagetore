@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>かげトレ</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="かげトレ">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff0b3,#2b1608);--ink:light-dark(#5a2a0e,#fff0b3);--card:light-dark(#fffdf5,#43230e);--hot:light-dark(#a9480b,#ffb050);--onhot:light-dark(#fff,#2b1608);--soft:light-dark(#ffe7a0,#633717);--w1:light-dark(#a9480b,#fff0b3);--w2:#e0892b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.15}h2{font-size:19px;line-height:1.35}
+button,select{font:inherit;color:inherit;min-height:48px;border-radius:14px;border:2px solid var(--ink);background:none;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.big{width:100%;min-height:60px;font-size:19px;font-weight:700;background:var(--hot);color:var(--onhot);border-color:var(--hot)}
+.card{background:var(--card);border-radius:22px;padding:20px;margin-top:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 130px}
+.sm{font-size:14px}[hidden]{display:none!important}
+.wave{display:flex;align-items:center;gap:4px;height:84px;margin:14px 0}
+.wave i{flex:1;height:100%;position:relative}
+.wave i::before,.wave i::after{content:"";position:absolute;left:0;right:0;border-radius:4px;height:calc(var(--h)*44%);transform:scaleY(.45)}
+.wave i::before{bottom:51%;background:var(--w1);transform-origin:bottom}.wave i::after{top:53%;background:var(--w2);transform-origin:top}
+.wave.on i::before{animation:b .55s calc(var(--n)*-.13s) infinite alternate}.wave.on.two i::after{animation:b .55s calc(var(--n)*-.13s + .3s) infinite alternate}
+@keyframes b{to{transform:scaleY(1)}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:12px;font-size:14px}
+.cal b{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-weight:400}
+.cal .d{background:var(--ink);color:var(--card);font-weight:700}.cal .t{outline:2px solid var(--hot)}
+summary{min-height:44px;font-weight:700;cursor:pointer;padding:8px 0}
+.list button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--soft);border-radius:0;text-align:left;padding:8px 2px}
+.bar{display:flex;gap:6px;flex:1 1 auto}.bar i{flex:1;height:8px;border-radius:4px;background:light-dark(#e3bd62,#633717)}.bar i.y{background:var(--hot)}
+.top{display:flex;gap:14px;align-items:center}
+.s{display:block;width:100%;text-align:left;border:0;padding:8px 10px;border-radius:10px}.s.now{background:var(--soft)}
+.s span{display:block;font-size:19px;line-height:1.5;font-weight:600}.s small{display:block;font-size:14px}
+label{display:block;margin-top:12px}select{width:100%;background:var(--card);font-size:16px}
+.tip{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;font-size:15px}
+audio{width:100%;margin-top:12px}.gap{margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style></head><body><main>
+<section id="home">
+ <h1>かげトレ</h1><p id="total"></p>
+ <div class="card"><p class="sm" id="kind"></p><h2 id="ttl"></h2>
+  <div class="wave two" aria-hidden="true"></div>
+  <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p></div>
+ <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
+  <button class="gap" id="share" style="width:100%">今日の記録を家族に送る</button><p class="sm" id="smsg" role="status"></p></div>
+ <div class="card"><details><summary>ほかの英文を選ぶ</summary><div class="list" id="list"></div></details>
+ <details><summary>声と速さの設定</summary>
+  <label for="voice">お手本の声</label><select id="voice"></select>
+  <label for="speed">シャドウイングの速さ</label><select id="speed"><option value=".7">ゆっくり(0.7)</option><option value=".8">ややゆっくり(0.8)</option><option value=".9">少しゆっくり(0.9)</option><option value="1">ふつう(1.0)</option><option value="1.1">速め(1.1)</option></select>
+  <button class="gap" id="try">声をためす</button>
+  <p class="sm gap">音が出ないときは、音量とマナーモードを確認してね。</p></details></div>
+</section>
+<section id="train" hidden>
+ <div class="top"><button id="quit">やめる</button><div class="bar" id="bar" aria-hidden="true"></div></div>
+ <div class="card"><h2 id="sh"></h2><p id="sd" class="sm"></p>
+  <div class="wave" id="wave" aria-hidden="true"></div>
+  <div id="txt"></div><div class="tip" id="tip"></div>
+  <button class="big gap" id="play"></button>
+  <p id="msg" class="sm" role="status"></p>
+  <div id="cmp" hidden><p class="sm gap">自分の声</p><audio id="mine" controls playsinline></audio><button class="gap" id="model" style="width:100%">お手本を聞く</button></div>
+  <div id="rate" class="gap" hidden><p>今日の手ごたえは?</p><div class="row gap"><button data-r="1">むずかしい</button><button data-r="2">まあまあ</button><button data-r="3">言えた!</button></div></div>
+ </div>
+ <button class="gap" id="next" style="width:100%"></button>
+</section>
+<section id="fin" hidden><h1>おつかれさま!</h1><p id="fmsg"></p><div class="wave two on" aria-hidden="true"></div><button class="big" id="back">ホームへ</button></section>
+</main>
+<script>
+// 英文を足すときは、この配列の「最後」に追加(途中に入れると記録がずれます)
+// [タイトル, [[英文, 和訳], ...], 音のコツ]
+const P=[
+["朝の習慣",[["I get up at six thirty every morning.","私は毎朝6時半に起きます。"],["First, I open the window and drink a glass of water.","まず窓を開けて、水を1杯飲みます。"],["Then I have breakfast with my family.","それから家族と朝食を食べます。"],["My father always makes hot coffee.","父はいつも熱いコーヒーをいれます。"],["I leave home at seven forty.","私は7時40分に家を出ます。"]],"get up は「ゲット・アップ」と切らず、t と u をつなげて一息で。"],
+["新しい友達",[["We have a new student in our class.","私たちのクラスに新しい生徒がいます。"],["Her name is Emma, and she is from Canada.","名前はエマで、カナダ出身です。"],["She is interested in Japanese food.","彼女は日本の食べ物に興味があります。"],["Yesterday, we ate lunch together.","昨日、私たちは一緒にお昼を食べました。"],["I want to be a good friend to her.","私は彼女のよい友達になりたいです。"]],"interested in は最後の d と in をつなげて「…ティディン」のように。"],
+["雨の土曜日",[["It was raining when I got up last Saturday.","先週の土曜日、起きたら雨が降っていました。"],["I was going to play tennis with my friends.","友達とテニスをする予定でした。"],["We changed our plan and went to the library.","予定を変えて図書館に行きました。"],["I found an interesting book about space.","宇宙についてのおもしろい本を見つけました。"],["It became a very good day.","とてもよい日になりました。"]],"found an は「ファウンダン」のように、d と an をくっつけて。"],
+["犬の散歩",[["My family has a small brown dog.","わが家には小さな茶色の犬がいます。"],["His name is Coco, and he is three years old.","名前はココで、3歳です。"],["I have to walk him every evening.","私は毎日夕方に散歩をさせなければなりません。"],["He runs fast when he sees other dogs.","ほかの犬を見ると速く走ります。"],["Taking care of him is fun.","彼の世話をするのは楽しいです。"]],"have to は「ハフタ」に近い音。to は弱く短く。"],
+["駅への道",[["Excuse me, how can I get to the station?","すみません、駅へはどう行けばよいですか。"],["Go straight and turn left at the second corner.","まっすぐ行って、2つ目の角を左に曲がってください。"],["You will see a post office on your right.","右側に郵便局が見えます。"],["The station is next to it.","駅はそのとなりです。"],["It takes about ten minutes.","10分ほどかかります。"]],"next to は t を1回だけ。「ネクストゥ」と言えばOK。"],
+["部活動",[["I am a member of the music club.","私は音楽部の部員です。"],["We practice after school four days a week.","週に4日、放課後に練習します。"],["Our concert will be held next month.","来月、演奏会が開かれます。"],["The song is difficult, but it is beautiful.","その曲は難しいけれど、美しいです。"],["We must listen to each other carefully.","お互いの音をよく聴かなければなりません。"]],"member of は「メンバーロヴ」のように r と of をつなげて。"],
+["おばあちゃんの料理",[["My grandmother is good at cooking.","祖母は料理が得意です。"],["She taught me how to make miso soup.","祖母はみそ汁の作り方を教えてくれました。"],["I cut the vegetables, and she put them in the pot.","私が野菜を切り、祖母が鍋に入れました。"],["The soup was better than mine.","そのみそ汁は私のものよりおいしかったです。"],["I will cook it for my sister tonight.","今夜、妹に作るつもりです。"]],"good at は「グダット」のように d と at をつなげて。"],
+["買い物",[["Can I help you?","何かお探しですか。"],["Yes, please. I am looking for a blue shirt.","はい。青いシャツを探しています。"],["How about this one? It is very popular.","こちらはいかがですか。とても人気です。"],["It looks nice, but it is too big for me.","すてきですが、私には大きすぎます。"],["Do you have a smaller one?","もっと小さいものはありますか。"]],"質問の Do you have a smaller one? は、最後を上げて。"],
+["海をきれいに",[["Last Sunday, I joined a volunteer activity.","先週の日曜日、ボランティア活動に参加しました。"],["About fifty people came to the beach.","50人ほどが浜辺に来ました。"],["We picked up plastic bottles and paper.","ペットボトルや紙を拾いました。"],["I was surprised to see so much trash.","とても多くのごみを見て驚きました。"],["I want to do something for the sea.","私は海のために何かしたいです。"]],"picked up の ed は t の音。「ピクタップ」のように。"],
+["時間の使い方",[["There are twenty-four hours in a day.","1日は24時間です。"],["Everyone has the same time.","だれもが同じ時間を持っています。"],["I often used my phone too much at night.","私は夜、よくスマホを使いすぎていました。"],["Now I put it in another room when I study.","今は、勉強するとき別の部屋に置きます。"],["I can finish my homework earlier than before.","前より早く宿題を終えられます。"]],"put it in は「プティティン」のように3語を一息で。"],
+["はじめての飛行機",[["I have never been to a foreign country.","私は外国に行ったことが一度もありません。"],["This summer, I took a plane for the first time.","この夏、初めて飛行機に乗りました。"],["I went to Hokkaido to see my uncle.","おじに会いに北海道へ行きました。"],["The clouds looked like white mountains.","雲は白い山のように見えました。"],["I will never forget that view.","あの景色を決して忘れません。"]],"looked like は ed の t が弱くなります。止めるだけでOK。"],
+["ロボットと人",[["Robots are used in many places today.","今日、ロボットは多くの場所で使われています。"],["Some robots carry food in restaurants.","レストランで食べ物を運ぶロボットもいます。"],["Others help people who work in hospitals.","病院で働く人を助けるものもいます。"],["They can work for a long time without getting tired.","疲れることなく長い時間働けます。"],["But I think a warm smile is something only people can give.","でも、温かい笑顔は人にしかできないものだと思います。"]],"people who work は who を弱く短く。people と work を強く。"],
+["祖父の手紙",[["Yesterday, I received a letter written by my grandfather.","昨日、祖父が書いた手紙を受け取りました。"],["He does not use e-mail or a smartphone.","祖父はメールもスマートフォンも使いません。"],["His letter made me very happy.","その手紙は私をとてもうれしくさせました。"],["He asked me to visit him in spring.","祖父は春に会いに来てほしいと言いました。"],["I am going to write back this weekend.","今週末に返事を書くつもりです。"]],"asked me は「アスクトミー」と言わず、t をほとんど出さずに。"],
+["ピアノを続ける理由",[["I have played the piano for eight years.","私は8年間ピアノを弾いています。"],["When I was ten, I wanted to stop practicing.","10歳のとき、練習をやめたいと思いました。"],["My teacher told me that making mistakes was important.","先生は、間違えることは大切だと言いました。"],["Her words gave me the power to keep going.","その言葉が続ける力をくれました。"],["Now, playing the piano is a part of my life.","今、ピアノは生活の一部です。"]],"part of my life は「パートヴマイライフ」と一息で。"],
+["地震にそなえる",[["Do you know what to do when an earthquake happens?","地震が起きたら何をすべきか知っていますか。"],["You should protect your head first.","まず頭を守るべきです。"],["My family has decided where to meet.","私の家族は集まる場所を決めています。"],["We also keep enough water and food at home.","十分な水と食べ物も家に置いています。"],["It is important to prepare before something happens.","何かが起きる前に準備することが大切です。"]],"what to do は to を弱く。what と do を強く。"],
+["京都の思い出",[["The city I like the best is Kyoto.","私がいちばん好きな街は京都です。"],["We visited an old temple built many years ago.","何年も前に建てられた古いお寺を訪れました。"],["It was so quiet that I could hear the wind.","とても静かで、風の音が聞こえました。"],["A man from Italy asked us to take a picture.","イタリアから来た男性に写真を撮ってと頼まれました。"],["Talking with him in English was exciting.","彼と英語で話すのはわくわくしました。"]],"take a picture は「テイカピクチャー」のように k と a をつなげて。"],
+["本の力",[["This is a book that changed my life.","これは私の人生を変えた本です。"],["It is about a girl who lives on a small island.","小さな島に住む少女の話です。"],["She has a dream of becoming a doctor.","彼女には医者になる夢があります。"],["Although she has many problems, she never gives up.","多くの問題があっても、決してあきらめません。"],["Reading it always makes me stronger.","それを読むといつも強くなれます。"]],"gives up は「ギヴザップ」。s の音が z になってつながります。"],
+["お弁当の日",[["Our school has a special day called Lunch Box Day.","私たちの学校には「お弁当の日」という特別な日があります。"],["On that day, students make their own lunch.","その日、生徒は自分のお弁当を作ります。"],["I got up earlier than usual and cooked eggs.","いつもより早く起きて卵を焼きました。"],["I learned how hard my parents work every day.","両親が毎日どれほど大変か学びました。"],["That evening, I said thank you to them.","その晩、両親にありがとうと言いました。"]],"cooked eggs は「クックテッグズ」のように t と e をつなげて。"],
+["星を見る",[["Have you ever seen the stars from a mountain?","山から星を見たことがありますか。"],["Last winter, my father took me to a dark place.","この前の冬、父が暗い場所へ連れて行ってくれました。"],["There were more stars than I expected.","思っていたより多くの星がありました。"],["The light we saw was from a long time ago.","私たちが見た光は、ずっと昔のものでした。"],["I felt that the world was very large.","世界はとても広いと感じました。"]],"Have you ever は「ハヴュエヴァ」と一気に。"],
+["町の図書館",[["The library near my house was opened last year.","家の近くの図書館は去年開館しました。"],["It has a room where students can study together.","生徒が一緒に勉強できる部屋があります。"],["You can also drink tea while you are reading.","本を読みながらお茶を飲むこともできます。"],["I have been there more than twenty times.","私は20回以上行ったことがあります。"],["If you are free, let's go there together.","もし暇なら、一緒に行きましょう。"]],"been there は弱く、twenty times を強くはっきり。"],
+["もし鳥だったら",[["If I were a bird, I would fly over the sea.","もし鳥だったら、海の上を飛ぶのに。"],["I would visit my friend living in Australia.","オーストラリアに住む友達を訪ねるでしょう。"],["We have not seen each other since last April.","去年の4月から会っていません。"],["We often talk on the Internet, but it is not the same.","ネットでよく話しますが、同じではありません。"],["I wish I could see her right now.","今すぐ彼女に会えたらいいのに。"]],"would は「ウド」と弱く。I would fly なら fly を強く。"],
+["食べ物をむだにしない",[["A lot of food is thrown away every day.","毎日、多くの食べ物が捨てられています。"],["Some of it can still be eaten.","その中にはまだ食べられるものもあります。"],["At home, we check the refrigerator before we go shopping.","家では買い物の前に冷蔵庫を確認します。"],["By doing so, we can buy only the things we need.","そうすれば、必要なものだけを買えます。"],["Small actions can make a big difference.","小さな行動が大きな違いを生みます。"]],"A lot of は「アラロヴ」。t がラ行のような軽い音になります。"],
+["失敗から学ぶ",[["I made a big mistake in my speech last week.","先週、スピーチで大きな失敗をしました。"],["I was so nervous that I forgot my words.","緊張しすぎて言葉を忘れました。"],["Then my classmates started to clap their hands.","すると、クラスメートが手をたたき始めました。"],["Thanks to them, I was able to finish it.","みんなのおかげで、最後までできました。"],["I learned that it is all right to make mistakes.","失敗してもいいのだと学びました。"]],"made a big mistake は a を弱く、big と mistake を強く。"],
+["ことばの壁をこえて",[["One day, a woman spoke to me at the bus stop.","ある日、バス停で女性が話しかけてきました。"],["I could not understand the language she was speaking.","彼女が話している言葉が分かりませんでした。"],["So I drew a map to show her the way.","そこで、道を教えるために地図を描きました。"],["She smiled and held my hand.","彼女はほほえんで、私の手を握りました。"],["Words are important, but kindness is more important.","言葉は大切ですが、親切はもっと大切です。"]],"spoke to me は to を弱く。「スポウクタミー」のように。"],
+["電気を使わない夜",[["Our family spends one night a month without electric lights.","わが家は月に一晩、電気の明かりなしで過ごします。"],["We light candles and play card games.","ろうそくをともし、トランプをします。"],["My little sister enjoys it the most.","いちばん楽しんでいるのは妹です。"],["Without TV or phones, we talk more than usual.","テレビやスマホがないと、いつもより多く話します。"],["It is good for the earth and for our family.","地球にも家族にもよいことです。"]],"good for the earth は for the を弱く、good と earth を強く。"],
+["職業体験",[["I worked at a flower shop for three days.","3日間、花屋で働きました。"],["The owner showed me how to take care of flowers.","店主が花の世話の仕方を見せてくれました。"],["The water was so cold that my hands hurt.","水が冷たすぎて手が痛くなりました。"],["However, I felt happy when a customer thanked me.","でも、お客さんにお礼を言われてうれしかったです。"],["I began to think about what I want to be.","何になりたいか考え始めました。"]],"However の後で一呼吸。区切りが分かると聞き取りやすくなります。"],
+["外国人から見た日本",[["Our English teacher has lived in Japan for five years.","私たちの英語の先生は日本に5年間住んでいます。"],["He says that the trains here are always on time.","日本の電車はいつも時間通りだと言います。"],["He was also surprised that students clean their classrooms.","生徒が教室を掃除することにも驚いたそうです。"],["I had never thought these things were special.","それらを特別だと思ったことはありませんでした。"],["Other people help us see our own culture.","ほかの人が自分の文化に気づかせてくれます。"]],"lived in Japan は「リヴディンジャパン」のように d と in をつなげて。"],
+["古い時計",[["There is an old clock in my grandparents' house.","祖父母の家には古い時計があります。"],["It has been used for more than sixty years.","60年以上使われています。"],["When it breaks, my grandfather repairs it by himself.","壊れると、祖父が自分で直します。"],["I asked him why he did not buy a new one.","なぜ新しいのを買わないのか尋ねました。"],["He said that it remembered our family's time.","家族の時間を覚えているからだと言いました。"]],"has been used は has been を弱く、used を強く。"],
+["AIと学ぶ",[["AI can answer many questions in a few seconds.","AIは多くの質問に数秒で答えられます。"],["It is useful, but its answers are not always right.","便利ですが、答えがいつも正しいとは限りません。"],["We need to check the information we get.","手に入れた情報を確かめる必要があります。"],["I think asking good questions is becoming more important.","よい質問をすることがより大切になっていると思います。"],["What do you think about it?","あなたはどう思いますか。"]],"not always right は not をはっきり。意味が変わる大切な語です。"],
+["春に向かって",[["I have been studying hard for many months.","何か月も一生懸命勉強し続けています。"],["Sometimes I feel tired and want to give up.","疲れて、あきらめたくなるときもあります。"],["But there are people who always support me.","でも、いつも支えてくれる人たちがいます。"],["Every small step brings me closer to my goal.","小さな一歩一歩が目標に近づけてくれます。"],["When spring comes, I want to say thank you to everyone.","春が来たら、みんなにありがとうと言いたいです。"]],"want to は「ワントゥ」と軽く。最後の thank you は気持ちをこめて。"]
+];
+{
+const $=i=>document.getElementById(i),KEY='kagetore1',syn=window.speechSynthesis;
+const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+let S={done:{},rate:{},speed:'.8',voice:''};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('smsg').textContent='この画面では記録を保存できません。'}};
+document.querySelectorAll('.wave').forEach(w=>w.innerHTML=Array.from({length:22},(_,n)=>`<i style="--n:${n};--h:${(.4+.6*Math.abs(Math.sin(n*1.7)*Math.cos(n*.45))).toFixed(2)}"></i>`).join(''));
+
+// ---- 声 ----
+const LIKE=['Ava','Zoe','Evan','Allison','Samantha','Nicky','Google US English','Joelle','Nathan','Daniel','Karen','Aria','Jenny'];
+let voices=[],hold=[],run=0;
+function loadVoices(){
+ if(!syn)return;
+ const en=syn.getVoices().filter(v=>/^en[-_](US|GB|AU|CA)/i.test(v.lang)),r=v=>{const i=LIKE.findIndex(n=>v.name.includes(n));return i<0?99:i};
+ const good=en.filter(v=>r(v)<99);voices=(good.length?good:en).sort((a,b)=>r(a)-r(b));
+ $('voice').replaceChildren(...(voices.length?voices:[{name:'標準の声',voiceURI:'',lang:'en-US'}]).map(v=>new Option(`${v.name}(${v.lang})`,v.voiceURI)));
+ if(voices.some(v=>v.voiceURI===S.voice))$('voice').value=S.voice;
+}
+function stop(){run++;syn?.cancel();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
+function mark(i){document.querySelectorAll('.s').forEach((e,n)=>e.classList.toggle('now',n===i))}
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}
+// 文ごとに読み上げる。途中で止めたら false
+function speak(list,rate,on=()=>{}){
+ stop();const me=run;hold=[];
+ if(!syn)return Promise.resolve(false);
+ return new Promise(done=>{
+  const step=i=>{
+   if(me!==run)return done(false);if(i>=list.length){mark(-1);return done(true)}
+   const u=new SpeechSynthesisUtterance(list[i]);hold.push(u);u.lang='en-US';u.rate=+rate;
+   const v=voices.find(v=>v.voiceURI===$('voice').value);if(v){u.voice=v;u.lang=v.lang}
+   u.onstart=()=>me===run&&on(i);u.onend=()=>step(i+1);u.onerror=()=>{if(me===run)$('msg').textContent='音声を再生できませんでした。もう一度押してみてね。';done(false)};
+   syn.speak(u)};
+  setTimeout(()=>step(0),60)});
+}
+
+// ---- 今日の英文:新しい英文3回ごとに、苦手な英文の復習を1回 ----
+function pick(){
+ const seen=Object.keys(S.rate).map(Number).filter(p=>P[p]),fresh=P.findIndex((_,i)=>!(i in S.rate)),n=Object.keys(S.done).length;
+ const last={};Object.keys(S.done).sort().forEach(d=>last[S.done[d].p]=d);
+ const weak=seen.sort((a,b)=>S.rate[a]-S.rate[b]||(last[a]||'').localeCompare(last[b]||''))[0];
+ return weak!==undefined&&(fresh<0||n%4===3)?[weak,'復習']:[fresh,'新しい英文'];
+}
+let cur=0,step=0,played=false,busy=false,rec=null,url='';
+function streak(){let n=0,d=new Date;if(!S.done[day(d)])d.setDate(d.getDate()-1);while(S.done[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function show(id){for(const s of['home','train','fin'])$(s).hidden=s!==id;scrollTo(0,0)}
+function home(){
+ const t=S.done[day()],[p,k]=t&&P[t.p]?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
+ $('total').textContent=n?`これまで${n}日練習${st>1?`・${st}日連続`:''}`:'お手本の声を、影のように追いかけよう。';
+ $('kind').textContent=k;$('ttl').textContent=P[p][0];$('go').textContent=t?'もう一度練習する':'今日の5分をはじめる';
+ $('share').hidden=!t;$('smsg').textContent='';
+ const d=new Date,y=d.getFullYear(),m=d.getMonth();$('mon').textContent=`${m+1}月の記録`;
+ let h=[...'日月火水木金土'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
+ for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const x=day(new Date(y,m,i));h+=`<b class="${S.done[x]?'d':''} ${x===day()?'t':''}">${i}</b>`}
+ $('cal').innerHTML=h;
+ $('list').innerHTML=P.map((x,i)=>`<button data-p="${i}"><span>${i+1}. ${x[0]}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button>`).join('');
+ show('home')}
+
+// ---- 練習 ----
+const STEP=[
+ ['まず聞く','文字を見ないで、何の話か想像しよう。','お手本を聞く'],
+ ['意味をつかむ','声に出して読んでみよう。文をタップすると、その文だけ聞けるよ。','全体を聞く'],
+ ['重ねて読む','英文を見ながら、お手本と同時に声を出そう。','ゆっくり流す'],
+ ['シャドウイング','文字を見ないで、ほんの少し遅れて追いかけよう。止まっても、次の文から入ればOK。','お手本を流す'],
+ ['録音して聞きくらべ','お手本を追いかけて声を出そう。お手本が終わると録音も止まるよ。','録音スタート']];
+const lines=()=>P[cur][1].map(x=>x[0]);
+const speedNow=()=>step===2?Math.max(.6,+S.speed-.1):+S.speed;
+function draw(){
+ stop();played=false;busy=false;const[a,b,c]=STEP[step];
+ $('sh').textContent=a;$('sd').textContent=b;$('play').textContent=c;$('msg').textContent='';
+ $('bar').innerHTML=STEP.map((_,i)=>`<i class="${i<=step?'y':''}"></i>`).join('');
+ $('txt').innerHTML=step===1||step===2?P[cur][1].map((x,i)=>`<button class="s" data-s="${i}"><span lang="en">${x[0]}</span>${step===1?`<small>${x[1]}</small>`:''}</button>`).join(''):'';
+ $('tip').hidden=step!==1&&step!==2;$('tip').textContent='音のコツ:'+P[cur][2];
+ $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;
+ $('next').hidden=step===4;$('next').textContent='次へ';show('train')}
+function endRec(){if(rec){const r=rec;rec=null;r.drop=true;try{r.m.state!=='inactive'&&r.m.stop()}catch{}r.s.getTracks().forEach(t=>t.stop())}session('playback')}
+async function play(list=lines(),rate=speedNow(),base=0){
+ if(busy){stop();return}
+ busy=true;$('mine').pause();$('msg').textContent='';$('play').textContent='止める';
+ const pr=speak(list,rate,i=>{$('wave').classList.add('on');mark(base+i)}),me=run,ok=await pr;
+ if(me!==run&&busy===false)return ok;
+ $('wave').classList.remove('on');mark(-1);busy=false;
+ $('play').textContent=step===4?(url?'録音しなおす':'録音スタート'):'もう一度';
+ return ok}
+async function record(){
+ if(busy){stop();return}
+ const p=cur;$('mine').pause();$('play').disabled=true;$('msg').textContent='マイクを準備中…';let s=null;
+ session('play-and-record');
+ try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true}})}catch{}
+ $('play').disabled=false;
+ if($('train').hidden||step!==4||p!==cur){s?.getTracks().forEach(t=>t.stop());session('playback');return}
+ $('rate').hidden=false;
+ if(!s||!window.MediaRecorder){s?.getTracks().forEach(t=>t.stop());session('playback');await play();if(step===4&&!$('train').hidden)$('msg').textContent='マイクが使えないので、録音なしで練習しました。設定でマイクを許可すると録音できます。';return}
+ const r=rec={s,m:new MediaRecorder(s),drop:false},parts=[];
+ r.m.ondataavailable=e=>parts.push(e.data);
+ r.m.onstop=()=>{s.getTracks().forEach(t=>t.stop());session('playback');if(r.drop)return;
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob(parts,{type:r.m.mimeType}));$('mine').src=url;$('cmp').hidden=false;$('play').textContent='録音しなおす';
+  $('msg').textContent='録音はこの画面だけに残り、どこにも送られません。';rec=null};
+ r.m.start();const go=play();$('msg').textContent='録音中…';await go;
+ setTimeout(()=>{if(rec===r&&r.m.state!=='inactive')r.m.stop()},1200)}
+function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');draw()}
+$('go').onclick=()=>begin(cur);
+$('list').onclick=e=>{const b=e.target.closest('[data-p]');if(b)begin(+b.dataset.p)};
+$('play').onclick=()=>step===4?record():play();
+$('txt').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;if(busy){stop();await new Promise(r=>setTimeout(r,30))}busy=false;const i=+b.dataset.s;play([lines()[i]],speedNow(),i)};
+$('next').onclick=()=>{step++;draw()};
+$('quit').onclick=()=>{stop();endRec();home()};
+$('model').onclick=()=>{if(!rec)play()};
+$('mine').onplay=()=>{if(busy)stop()};
+$('rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;stop();endRec();$('mine').pause();
+ const r=+b.dataset.r;S.rate[cur]=r;S.done[day()]={p:cur,r};save();
+ $('fmsg').textContent=`「${P[cur][0]}」を練習しました。`+['','この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
+$('back').onclick=home;
+$('speed').value=S.speed;$('speed').onchange=e=>{S.speed=e.target.value;save()};
+$('voice').onchange=e=>{S.voice=e.target.value;save()};
+$('try').onclick=()=>speak(['Hello. Let us practice English together.'],S.speed);
+$('share').onclick=async()=>{const t=S.done[day()],text=`今日のシャドウイング完了!「${P[t.p][0]}」 これまで${Object.keys(S.done).length}日練習しました。`;
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('smsg').textContent='コピーしました。LINEなどに貼り付けてね。'}}catch(e){if(e.name!=='AbortError')$('smsg').textContent='送れませんでした。'}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();endRec()}else if(!$('home').hidden)home()});
+loadVoices();if(syn)syn.onvoiceschanged=loadVoices;home();
+}
+</script></body></html>
