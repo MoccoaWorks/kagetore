@@ -115,12 +115,14 @@ document.querySelectorAll('.wave').forEach(w=>w.innerHTML=Array.from({length:22}
 // ---- 声 ----
 const LIKE=['Ava','Zoe','Evan','Allison','Samantha','Nicky','Google US English','Joelle','Nathan','Daniel','Karen','Aria','Jenny'];
 let voices=[],hold=[],run=0;
+// Safariは同じ名前の声を音質ちがいなどで何度も返すので、名前と言語が同じなら音質のよい1つだけ残す
+const same=v=>v.name+'|'+v.lang.replace('_','-').toLowerCase(),grade=v=>/premium/i.test(v.voiceURI)?0:/enhanced/i.test(v.voiceURI)?1:/super-compact/i.test(v.voiceURI)?3:2;
 function loadVoices(){
  if(!syn)return;
  const en=syn.getVoices().filter(v=>/^en[-_](US|GB|AU|CA)/i.test(v.lang)),r=v=>{const i=LIKE.findIndex(n=>v.name.includes(n));return i<0?99:i};
- const good=en.filter(v=>r(v)<99);voices=(good.length?good:en).sort((a,b)=>r(a)-r(b));
+ const good=en.filter(v=>r(v)<99);voices=(good.length?good:en).sort((a,b)=>r(a)-r(b)||grade(a)-grade(b)).filter((v,i,a)=>a.findIndex(w=>same(w)===same(v))===i);
  $('voice').replaceChildren(...(voices.length?voices:[{name:'標準の声',voiceURI:'',lang:'en-US'}]).map(v=>new Option(`${v.name}(${v.lang})`,v.voiceURI)));
- if(voices.some(v=>v.voiceURI===S.voice))$('voice').value=S.voice;
+ const old=en.find(v=>v.voiceURI===S.voice),now=old&&voices.find(v=>same(v)===same(old));if(now)$('voice').value=now.voiceURI;
 }
 function stop(){run++;syn?.cancel();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
 function mark(i){document.querySelectorAll('.s').forEach((e,n)=>e.classList.toggle('now',n===i))}
