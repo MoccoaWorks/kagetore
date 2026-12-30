@@ -36,19 +36,19 @@ summary{min-height:44px;font-weight:700;cursor:pointer;padding:8px 0}
 .s span{display:block;font-size:19px;line-height:1.5;font-weight:600}.s small{display:block;font-size:14px}
 label{display:block;margin-top:12px}select{width:100%;background:var(--card);font-size:16px}
 .tip{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;font-size:15px}
-#loop[aria-pressed=true]{background:var(--soft);font-weight:700}
+#loop[aria-pressed=true],.src [aria-pressed=true]{background:var(--soft);font-weight:700}
 a{color:inherit}
 audio{width:100%;margin-top:12px}.gap{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body><main>
 <section id="home">
  <h1>かげトレ</h1><p id="total"></p>
- <div class="card"><p class="sm" id="kind"></p><h2 id="ttl"></h2>
+ <div class="card"><div class="row src" role="group" aria-label="今日の英文の素材"><button data-src="p">読み上げ</button><button data-src="v">人の声</button></div><p class="sm gap" id="kind"></p><h2 id="ttl"></h2>
   <div class="wave two" aria-hidden="true"></div>
   <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p>
   <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button>
   <button class="gap" id="swap" style="width:100%">別の英文にかえる</button></div>
- <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。毎日の英文とは別に、好きなときに選んでね。</p>
+ <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。上で「人の声」を選ぶと、今日の英文もこの中から出るよ。</p>
   <details><summary id="vsum"></summary><div class="list" id="vlist"></div></details>
   <p class="sm gap">音声と英文: <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener">VOA Learning English</a>(learningenglish.voanews.com)</p></div>
  <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
@@ -111,7 +111,7 @@ const P=[
 ["春に向かって",[["I have been studying hard for many months.","何か月も一生懸命勉強し続けています。"],["Sometimes I feel tired and want to give up.","疲れて、あきらめたくなるときもあります。"],["But there are people who always support me.","でも、いつも支えてくれる人たちがいます。"],["Every small step brings me closer to my goal.","小さな一歩一歩が目標に近づけてくれます。"],["When spring comes, I want to say thank you to everyone.","春が来たら、みんなにありがとうと言いたいです。"]],"want to は「ワントゥ」と軽く。最後の thank you は気持ちをこめて。"]
 ];
 // 人の声の素材。形は P と同じで、最後に voice/<番号>.mp3 の中の各文の [開始秒, 終了秒] が付く。
-// 記録は 'v1' のような番号で残し、毎日の出題には入れない。出典: VOA Learning English, Let's Learn English Level 1 (v1 から順に Lesson 16, 52, 37, 14, 9, 37, 52, 48, 18, 46, 38, 24, 27)
+// 記録は 'v1' のような番号で残す。ホームで「人の声」を選んだときだけ、毎日の出題に使う。出典: VOA Learning English, Let's Learn English Level 1 (v1 から順に Lesson 16, 52, 37, 14, 9, 37, 52, 48, 18, 46, 38, 24, 27)
 const V={
 v1:["観光客に聞こう",[["Washington, D.C. has many tourists!","ワシントンD.C.にはたくさんの観光客がいます。"],["People from different countries come here.","いろいろな国の人がここに来ます。"],["Today, my job is to interview tourists.","今日の私の仕事は、観光客にインタビューすることです。"],["I have to learn why they come here.","なぜここに来るのかを知らなければなりません。"],["This is very exciting!","とてもわくわくします。"]],"have to は「ハフタ」に近い音。come here は come を強く。",[[0.01,2.77],[3.32,5.82],[6.34,9.27],[9.8,12.74],[13.86,15.54]]],
 v2:["この1年をふり返って",[["I did it! Washington, D.C. is my home.","やりました。ワシントンD.C.は私の住む街です。"],["Looking back over the past year, I've done so many amazing things!","この1年をふり返ると、すばらしいことを本当にたくさんしました。"],["I have met people from all over the world.","世界中から来た人たちに会いました。"],["I've made many good friends.","よい友達がたくさんできました。"],["And I have a great job!","そして、すてきな仕事があります。"]],"I've の v は軽く、下くちびるに歯をあてるだけ。met people の t は止めるだけでOK。",[[0,3.82],[4.28,9.35],[9.9,12.52],[12.84,14.9],[15.48,17.55]]],
@@ -129,9 +129,11 @@ v13:["仕事を休む日",[["I am sure that today, in Washington, D.C., there ar
 };
 {
 const item=p=>P[p]||V[p];
+// 今日の英文を出す素材。S.src が 'v' なら人の声、それ以外は読み上げ
+const pool=()=>S.src==='v'?Object.keys(V):P.map((_,i)=>i),mine=p=>pool().includes(p);
 const $=i=>document.getElementById(i),KEY='kagetore1',syn=window.speechSynthesis;
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let S={done:{},rate:{},speed:'.8',voice:'',loop:false};
+let S={done:{},rate:{},speed:'.8',voice:'',loop:false,src:'p'};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('smsg').textContent='この画面では記録を保存できません。'}};
 document.querySelectorAll('.wave').forEach(w=>w.innerHTML=Array.from({length:22},(_,n)=>`<i style="--n:${n};--h:${(.4+.6*Math.abs(Math.sin(n*1.7)*Math.cos(n*.45))).toFixed(2)}"></i>`).join(''));
@@ -188,18 +190,18 @@ function clip(base,n,rate,on){
 
 // ---- 今日の英文:新しい英文3回ごとに、苦手な英文の復習を1回 ----
 function pick(){
- const seen=Object.keys(S.rate).map(Number).filter(p=>P[p]),fresh=P.findIndex((_,i)=>!(i in S.rate)),n=Object.keys(S.done).length;
+ const seen=pool().filter(p=>p in S.rate),fresh=pool().find(p=>!(p in S.rate)),n=Object.keys(S.done).length;
  const last={};Object.keys(S.done).sort().forEach(d=>last[S.done[d].p]=d);
  const weak=seen.sort((a,b)=>S.rate[a]-S.rate[b]||(last[a]||'').localeCompare(last[b]||''))[0];
- return weak!==undefined&&(fresh<0||n%4===3)?[weak,'復習']:[fresh,'新しい英文'];
+ return weak!==undefined&&(fresh===undefined||n%4===3)?[weak,'復習']:[fresh,'新しい英文'];
 }
 let alt=null,cur=0,step=0,played=false,busy=false,rec=null,url='';
 function streak(){let n=0,d=new Date;if(!S.done[day(d)])d.setDate(d.getDate()-1);while(S.done[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function show(id){for(const s of['home','train','fin'])$(s).hidden=s!==id;scrollTo(0,0)}
 function home(){
- const t=S.done[day()],[p,k]=alt!==null?[alt,alt in S.rate?'前に練習した英文':'新しい英文']:t&&P[t.p]?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
+ const t=S.done[day()],[p,k]=alt!==null?[alt,alt in S.rate?'前に練習した英文':'新しい英文']:t&&mine(t.p)?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
  $('total').textContent=n?`これまで${n}日練習${st>1?`・${st}日連続`:''}`:'お手本の声を、影のように追いかけよう。';
- $('kind').textContent=k;$('ttl').textContent=item(p)[0];$('go').textContent=t&&P[t.p]?alt!==null?'この英文を練習する':'もう一度練習する':'今日の5分をはじめる';
+ $('kind').textContent=k;$('ttl').textContent=item(p)[0];document.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.src==='v')===(S.src==='v')));$('go').textContent=t&&mine(t.p)?alt!==null?'この英文を練習する':'もう一度練習する':'今日の5分をはじめる';
  $('share').hidden=!t;$('smsg').textContent='';
  const d=new Date,y=d.getFullYear(),m=d.getMonth();$('mon').textContent=`${m+1}月の記録`;
  let h=[...'日月火水木金土'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
@@ -269,8 +271,9 @@ function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').
 $('go').onclick=()=>begin(cur);
 const shadow=()=>{step=3;draw()};
 $('short').onclick=()=>{begin(cur);shadow()};
+document.querySelector('.src').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.src=b.dataset.src;alt=null;save();home()};
 // 完了しなくても、まだ練習していない次の英文に替える。記録はしない
-$('swap').onclick=()=>{const o=P.map((_,i)=>(cur+1+i)%P.length).filter(i=>i!==cur);alt=o.find(i=>!(i in S.rate))??o[0];home()};
+$('swap').onclick=()=>{const a=pool(),n=a.indexOf(cur)+1,o=[...a.slice(n),...a.slice(0,n)].filter(i=>i!==cur);alt=o.find(i=>!(i in S.rate))??o[0];home()};
 $('loop').onclick=()=>{S.loop=!S.loop;save();drawLoop();if(busy)awake(S.loop)};
 $('list').onclick=$('vlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;begin(V[b.dataset.p]?b.dataset.p:+b.dataset.p);if(b.dataset.only)shadow()};
 $('play').onclick=()=>step===4?record():play();
@@ -280,8 +283,8 @@ $('quit').onclick=()=>{stop();endRec();home()};
 $('model').onclick=()=>{if(!rec)play()};
 $('mine').onplay=()=>{if(busy)stop()};
 $('rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;stop();endRec();$('mine').pause();
- const r=+b.dataset.r;S.rate[cur]=r;if(P[cur])alt=null;if(!V[cur]||!S.done[day()])S.done[day()]={p:cur,r};save();
- $('fmsg').textContent=`「${item(cur)[0]}」を練習しました。`+['',V[cur]?'また選んで、くり返し練習してね。':'この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
+ const r=+b.dataset.r;S.rate[cur]=r;if(mine(cur))alt=null;if(mine(cur)||!S.done[day()])S.done[day()]={p:cur,r};save();
+ $('fmsg').textContent=`「${item(cur)[0]}」を練習しました。`+['',!mine(cur)?'また選んで、くり返し練習してね。':'この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
 $('back').onclick=home;
 $('speed').value=S.speed;$('speed').onchange=e=>{S.speed=e.target.value;save()};
 $('voice').onchange=e=>{S.voice=e.target.value;save()};
