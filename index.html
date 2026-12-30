@@ -36,6 +36,7 @@ summary{min-height:44px;font-weight:700;cursor:pointer;padding:8px 0}
 label{display:block;margin-top:12px}select{width:100%;background:var(--card);font-size:16px}
 .tip{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px;font-size:15px}
 #loop[aria-pressed=true]{background:var(--soft);font-weight:700}
+a{color:inherit}
 audio{width:100%;margin-top:12px}.gap{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style></head><body><main>
@@ -45,6 +46,8 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
   <div class="wave two" aria-hidden="true"></div>
   <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p>
   <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button></div>
+ <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。毎日の英文とは別に、好きなときに選んでね。</p><div class="list gap" id="vlist"></div>
+  <p class="sm gap">音声と英文: <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener">VOA Learning English</a>(learningenglish.voanews.com)</p></div>
  <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
   <button class="gap" id="share" style="width:100%">今日の記録を家族に送る</button><p class="sm" id="smsg" role="status"></p></div>
  <div class="card"><details><summary>ほかの英文を選ぶ</summary><div class="list" id="list"></div></details>
@@ -104,7 +107,15 @@ const P=[
 ["AIと学ぶ",[["AI can answer many questions in a few seconds.","AIは多くの質問に数秒で答えられます。"],["It is useful, but its answers are not always right.","便利ですが、答えがいつも正しいとは限りません。"],["We need to check the information we get.","手に入れた情報を確かめる必要があります。"],["I think asking good questions is becoming more important.","よい質問をすることがより大切になっていると思います。"],["What do you think about it?","あなたはどう思いますか。"]],"not always right は not をはっきり。意味が変わる大切な語です。"],
 ["春に向かって",[["I have been studying hard for many months.","何か月も一生懸命勉強し続けています。"],["Sometimes I feel tired and want to give up.","疲れて、あきらめたくなるときもあります。"],["But there are people who always support me.","でも、いつも支えてくれる人たちがいます。"],["Every small step brings me closer to my goal.","小さな一歩一歩が目標に近づけてくれます。"],["When spring comes, I want to say thank you to everyone.","春が来たら、みんなにありがとうと言いたいです。"]],"want to は「ワントゥ」と軽く。最後の thank you は気持ちをこめて。"]
 ];
+// 人の声の素材。形は P と同じで、最後に voice/<番号>.mp3 の中の各文の [開始秒, 終了秒] が付く。
+// 記録は 'v1' のような番号で残し、毎日の出題には入れない。出典: VOA Learning English, Let's Learn English Level 1 (Lesson 16, 52, 37)
+const V={
+v1:["観光客に聞いてみよう",[["Washington, D.C. has many tourists!","ワシントンD.C.にはたくさんの観光客がいます。"],["People from different countries come here.","いろいろな国の人がここに来ます。"],["Today, my job is to interview tourists.","今日の私の仕事は、観光客にインタビューすることです。"],["I have to learn why they come here.","なぜここに来るのかを知らなければなりません。"],["This is very exciting!","とてもわくわくします。"]],"have to は「ハフタ」に近い音。come here は come を強く。",[[0.01,2.77],[3.32,5.82],[6.34,9.27],[9.8,12.74],[13.86,15.54]]],
+v2:["この1年をふり返って",[["I did it! Washington, D.C. is my home.","やりました。ワシントンD.C.は私の住む街です。"],["Looking back over the past year, I've done so many amazing things!","この1年をふり返ると、すばらしいことを本当にたくさんしました。"],["I have met people from all over the world.","世界中から来た人たちに会いました。"],["I've made many good friends.","よい友達がたくさんできました。"],["And I have a great job!","そして、すてきな仕事があります。"]],"I've の v は軽く、下くちびるに歯をあてるだけ。met people の t は止めるだけでOK。",[[0,3.82],[4.28,9.35],[9.9,12.52],[12.84,14.9],[15.48,17.55]]],
+v3:["都会のいいところ",[["The city is exciting!","都会はわくわくします。"],["It has more culture than the country.","いなかよりも文化にふれる機会が多いです。"],["There are many museums and restaurants.","美術館や博物館、レストランがたくさんあります。"],["Every night, there is theater and music.","毎晩、演劇や音楽が楽しめます。"],["And, there are more jobs.","それに、仕事ももっとたくさんあります。"]],"than the は弱く短く、more と culture を強く。",[[0,2.05],[2.29,4.97],[5.31,8.12],[8.55,11.87],[12.43,15.05]]]
+};
 {
+const item=p=>P[p]||V[p];
 const $=i=>document.getElementById(i),KEY='kagetore1',syn=window.speechSynthesis;
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 let S={done:{},rate:{},speed:'.8',voice:'',loop:false};
@@ -124,7 +135,8 @@ function loadVoices(){
  $('voice').replaceChildren(...(voices.length?voices:[{name:'標準の声',voiceURI:'',lang:'en-US'}]).map(v=>new Option(`${v.name}(${v.lang})`,v.voiceURI)));
  const old=en.find(v=>v.voiceURI===S.voice),now=old&&voices.find(v=>same(v)===same(old));if(now)$('voice').value=now.voiceURI;
 }
-function stop(){run++;syn?.cancel();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
+const tape=new Audio();tape.preload='auto';
+function stop(){run++;syn?.cancel();tape.pause();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
 function mark(i){document.querySelectorAll('.s').forEach((e,n)=>e.classList.toggle('now',n===i))}
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}
 // 文ごとに読み上げる。途中で止めたら false
@@ -141,6 +153,26 @@ function speak(list,rate,on=()=>{}){
   setTimeout(()=>step(0),60)});
 }
 
+// 人の声を流す。設定の速さは 0.8 を元の速さとする。途中で止めたら false
+function clip(base,n,rate,on){
+ stop();const me=run,T=V[cur][3],end=T[base+n-1][1];
+ return new Promise(done=>{
+  let ready=false,now=-1,timer;
+  const fin=ok=>{clearInterval(timer);if(me===run)tape.pause();done(ok)};
+  const fail=()=>{if(me===run)$('msg').textContent='音声を再生できませんでした。通信を確認して、もう一度押してみてね。';fin(false)};
+  const seek=()=>{if(tape.readyState<1)return;tape.currentTime=T[base][0];tape.playbackRate=rate/.8;ready=true};
+  if(tape.error)tape.load();
+  seek();tape.play().catch(()=>{if(me===run)fail()});
+  timer=setInterval(()=>{
+   if(me!==run)return fin(false);
+   if(tape.error)return fail();
+   if(!ready)return seek();
+   if(tape.seeking)return;
+   const t=tape.currentTime;if(t>=end||tape.ended)return fin(true);
+   let i=base;while(i+1<base+n&&t>=T[i+1][0])i++;
+   if(!tape.paused&&i!==now){now=i;on(i-base)}},30)});
+}
+
 // ---- 今日の英文:新しい英文3回ごとに、苦手な英文の復習を1回 ----
 function pick(){
  const seen=Object.keys(S.rate).map(Number).filter(p=>P[p]),fresh=P.findIndex((_,i)=>!(i in S.rate)),n=Object.keys(S.done).length;
@@ -154,13 +186,14 @@ function show(id){for(const s of['home','train','fin'])$(s).hidden=s!==id;scroll
 function home(){
  const t=S.done[day()],[p,k]=t&&P[t.p]?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
  $('total').textContent=n?`これまで${n}日練習${st>1?`・${st}日連続`:''}`:'お手本の声を、影のように追いかけよう。';
- $('kind').textContent=k;$('ttl').textContent=P[p][0];$('go').textContent=t?'もう一度練習する':'今日の5分をはじめる';
+ $('kind').textContent=k;$('ttl').textContent=item(p)[0];$('go').textContent=t&&P[t.p]?'もう一度練習する':'今日の5分をはじめる';
  $('share').hidden=!t;$('smsg').textContent='';
  const d=new Date,y=d.getFullYear(),m=d.getMonth();$('mon').textContent=`${m+1}月の記録`;
  let h=[...'日月火水木金土'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const x=day(new Date(y,m,i));h+=`<b class="${S.done[x]?'d':''} ${x===day()?'t':''}">${i}</b>`}
  $('cal').innerHTML=h;
- $('list').innerHTML=P.map((x,i)=>`<button data-p="${i}"><span>${i+1}. ${x[0]}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button>`).join('');
+ const row=(i,t)=>`<button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button>`;
+ $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
  show('home')}
 
 // ---- 練習 ----
@@ -170,7 +203,7 @@ const STEP=[
  ['重ねて読む','英文を見ながら、お手本と同時に声を出そう。','ゆっくり流す'],
  ['シャドウイング','文字を見ないで、ほんの少し遅れて追いかけよう。止まっても、次の文から入ればOK。','お手本を流す'],
  ['録音して聞きくらべ','お手本を追いかけて声を出そう。お手本が終わると録音も止まるよ。','録音スタート']];
-const lines=()=>P[cur][1].map(x=>x[0]);
+const lines=()=>item(cur)[1].map(x=>x[0]);
 const speedNow=()=>step===2?Math.max(.6,+S.speed-.1):+S.speed;
 // ---- くり返し:シャドウイングの画面だけ。止めるまで続ける ----
 const looping=()=>S.loop&&step===3;
@@ -186,8 +219,8 @@ function draw(){
  stop();played=false;busy=false;const[a,b,c]=STEP[step];
  $('sh').textContent=a;$('sd').textContent=b;$('play').textContent=c;$('msg').textContent='';
  $('bar').innerHTML=STEP.map((_,i)=>`<i class="${i<=step?'y':''}"></i>`).join('');
- $('txt').innerHTML=step===1||step===2?P[cur][1].map((x,i)=>`<button class="s" data-s="${i}"><span lang="en">${x[0]}</span>${step===1?`<small>${x[1]}</small>`:''}</button>`).join(''):'';
- $('tip').hidden=step!==1&&step!==2;$('tip').textContent='音のコツ:'+P[cur][2];
+ $('txt').innerHTML=step===1||step===2?item(cur)[1].map((x,i)=>`<button class="s" data-s="${i}"><span lang="en">${x[0]}</span>${step===1?`<small>${x[1]}</small>`:''}</button>`).join(''):'';
+ $('tip').hidden=step!==1&&step!==2;$('tip').textContent='音のコツ:'+item(cur)[2];
  $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;drawLoop();
  $('next').hidden=step===4;$('next').textContent='次へ';show('train')}
 function endRec(){if(rec){const r=rec;rec=null;r.drop=true;try{r.m.state!=='inactive'&&r.m.stop()}catch{}r.s.getTracks().forEach(t=>t.stop())}session('playback')}
@@ -196,7 +229,7 @@ async function play(list=lines(),rate=speedNow(),base=0){
  busy=true;$('mine').pause();$('msg').textContent='';$('play').textContent='止める';
  let me,ok;
  do{if(looping())awake(true);
-  const pr=speak(list,rate,i=>{$('wave').classList.add('on');mark(base+i)});me=run;ok=await pr;
+  const on=i=>{$('wave').classList.add('on');mark(base+i)},pr=V[cur]?clip(base,list.length,rate,on):speak(list,rate,on);me=run;ok=await pr;
   if(ok&&me===run)$('wave').classList.remove('on')}while(ok&&await rest(me));
  awake(false);
  if(me!==run&&busy===false)return ok;
@@ -219,11 +252,11 @@ async function record(){
   $('msg').textContent='録音はこの画面だけに残り、どこにも送られません。';rec=null};
  r.m.start();const go=play();$('msg').textContent='録音中…';await go;
  setTimeout(()=>{if(rec===r&&r.m.state!=='inactive')r.m.stop()},1200)}
-function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');draw()}
+function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');if(V[p]){tape.src=`voice/${p}.mp3`;tape.load()}draw()}
 $('go').onclick=()=>begin(cur);
 $('short').onclick=()=>{begin(cur);step=3;draw()};
 $('loop').onclick=()=>{S.loop=!S.loop;save();drawLoop();if(busy)awake(S.loop)};
-$('list').onclick=e=>{const b=e.target.closest('[data-p]');if(b)begin(+b.dataset.p)};
+$('list').onclick=$('vlist').onclick=e=>{const b=e.target.closest('[data-p]');if(b)begin(V[b.dataset.p]?b.dataset.p:+b.dataset.p)};
 $('play').onclick=()=>step===4?record():play();
 $('txt').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;if(busy){stop();await new Promise(r=>setTimeout(r,30))}busy=false;const i=+b.dataset.s;play([lines()[i]],speedNow(),i)};
 $('next').onclick=()=>{step++;draw()};
@@ -231,13 +264,13 @@ $('quit').onclick=()=>{stop();endRec();home()};
 $('model').onclick=()=>{if(!rec)play()};
 $('mine').onplay=()=>{if(busy)stop()};
 $('rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;stop();endRec();$('mine').pause();
- const r=+b.dataset.r;S.rate[cur]=r;S.done[day()]={p:cur,r};save();
- $('fmsg').textContent=`「${P[cur][0]}」を練習しました。`+['','この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
+ const r=+b.dataset.r;S.rate[cur]=r;if(!V[cur]||!S.done[day()])S.done[day()]={p:cur,r};save();
+ $('fmsg').textContent=`「${item(cur)[0]}」を練習しました。`+['',V[cur]?'また選んで、くり返し練習してね。':'この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
 $('back').onclick=home;
 $('speed').value=S.speed;$('speed').onchange=e=>{S.speed=e.target.value;save()};
 $('voice').onchange=e=>{S.voice=e.target.value;save()};
 $('try').onclick=()=>speak(['Hello. Let us practice English together.'],S.speed);
-$('share').onclick=async()=>{const t=S.done[day()],text=`今日のシャドウイング完了!「${P[t.p][0]}」 これまで${Object.keys(S.done).length}日練習しました。`;
+$('share').onclick=async()=>{const t=S.done[day()],text=`今日のシャドウイング完了!「${item(t.p)[0]}」 これまで${Object.keys(S.done).length}日練習しました。`;
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('smsg').textContent='コピーしました。LINEなどに貼り付けてね。'}}catch(e){if(e.name!=='AbortError')$('smsg').textContent='送れませんでした。'}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();endRec()}else if(!$('home').hidden)home()});
 loadVoices();if(syn)syn.onvoiceschanged=loadVoices;home();
