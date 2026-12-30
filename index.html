@@ -28,7 +28,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .cal b{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-weight:400}
 .cal .d{background:var(--ink);color:var(--card);font-weight:700}.cal .t{outline:2px solid var(--hot)}
 summary{min-height:44px;font-weight:700;cursor:pointer;padding:8px 0}
-.list button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--soft);border-radius:0;text-align:left;padding:8px 2px}
+.item{display:flex;align-items:center;gap:8px;border-top:1px solid var(--soft);padding:4px 0}.item button:first-child{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-radius:0;text-align:left;padding:8px 2px}.item .sm{flex:none}
+.item .to{flex:none;min-height:44px;font-size:13px;padding:4px 10px}
 .bar{display:flex;gap:6px;flex:1 1 auto}.bar i{flex:1;height:8px;border-radius:4px;background:light-dark(#e3bd62,#633717)}.bar i.y{background:var(--hot)}
 .top{display:flex;gap:14px;align-items:center}
 .s{display:block;width:100%;text-align:left;border:0;padding:8px 10px;border-radius:10px}.s.now{background:var(--soft)}
@@ -45,8 +46,10 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
  <div class="card"><p class="sm" id="kind"></p><h2 id="ttl"></h2>
   <div class="wave two" aria-hidden="true"></div>
   <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p>
-  <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button></div>
- <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。毎日の英文とは別に、好きなときに選んでね。</p><div class="list gap" id="vlist"></div>
+  <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button>
+  <button class="gap" id="swap" style="width:100%">別の英文にかえる</button></div>
+ <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。毎日の英文とは別に、好きなときに選んでね。</p>
+  <details><summary id="vsum"></summary><div class="list" id="vlist"></div></details>
   <p class="sm gap">音声と英文: <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener">VOA Learning English</a>(learningenglish.voanews.com)</p></div>
  <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
   <button class="gap" id="share" style="width:100%">今日の記録を家族に送る</button><p class="sm" id="smsg" role="status"></p></div>
@@ -108,11 +111,21 @@ const P=[
 ["春に向かって",[["I have been studying hard for many months.","何か月も一生懸命勉強し続けています。"],["Sometimes I feel tired and want to give up.","疲れて、あきらめたくなるときもあります。"],["But there are people who always support me.","でも、いつも支えてくれる人たちがいます。"],["Every small step brings me closer to my goal.","小さな一歩一歩が目標に近づけてくれます。"],["When spring comes, I want to say thank you to everyone.","春が来たら、みんなにありがとうと言いたいです。"]],"want to は「ワントゥ」と軽く。最後の thank you は気持ちをこめて。"]
 ];
 // 人の声の素材。形は P と同じで、最後に voice/<番号>.mp3 の中の各文の [開始秒, 終了秒] が付く。
-// 記録は 'v1' のような番号で残し、毎日の出題には入れない。出典: VOA Learning English, Let's Learn English Level 1 (Lesson 16, 52, 37)
+// 記録は 'v1' のような番号で残し、毎日の出題には入れない。出典: VOA Learning English, Let's Learn English Level 1 (v1 から順に Lesson 16, 52, 37, 14, 9, 37, 52, 48, 18, 46, 38, 24, 27)
 const V={
-v1:["観光客に聞いてみよう",[["Washington, D.C. has many tourists!","ワシントンD.C.にはたくさんの観光客がいます。"],["People from different countries come here.","いろいろな国の人がここに来ます。"],["Today, my job is to interview tourists.","今日の私の仕事は、観光客にインタビューすることです。"],["I have to learn why they come here.","なぜここに来るのかを知らなければなりません。"],["This is very exciting!","とてもわくわくします。"]],"have to は「ハフタ」に近い音。come here は come を強く。",[[0.01,2.77],[3.32,5.82],[6.34,9.27],[9.8,12.74],[13.86,15.54]]],
+v1:["観光客に聞こう",[["Washington, D.C. has many tourists!","ワシントンD.C.にはたくさんの観光客がいます。"],["People from different countries come here.","いろいろな国の人がここに来ます。"],["Today, my job is to interview tourists.","今日の私の仕事は、観光客にインタビューすることです。"],["I have to learn why they come here.","なぜここに来るのかを知らなければなりません。"],["This is very exciting!","とてもわくわくします。"]],"have to は「ハフタ」に近い音。come here は come を強く。",[[0.01,2.77],[3.32,5.82],[6.34,9.27],[9.8,12.74],[13.86,15.54]]],
 v2:["この1年をふり返って",[["I did it! Washington, D.C. is my home.","やりました。ワシントンD.C.は私の住む街です。"],["Looking back over the past year, I've done so many amazing things!","この1年をふり返ると、すばらしいことを本当にたくさんしました。"],["I have met people from all over the world.","世界中から来た人たちに会いました。"],["I've made many good friends.","よい友達がたくさんできました。"],["And I have a great job!","そして、すてきな仕事があります。"]],"I've の v は軽く、下くちびるに歯をあてるだけ。met people の t は止めるだけでOK。",[[0,3.82],[4.28,9.35],[9.9,12.52],[12.84,14.9],[15.48,17.55]]],
-v3:["都会のいいところ",[["The city is exciting!","都会はわくわくします。"],["It has more culture than the country.","いなかよりも文化にふれる機会が多いです。"],["There are many museums and restaurants.","美術館や博物館、レストランがたくさんあります。"],["Every night, there is theater and music.","毎晩、演劇や音楽が楽しめます。"],["And, there are more jobs.","それに、仕事ももっとたくさんあります。"]],"than the は弱く短く、more と culture を強く。",[[0,2.05],[2.29,4.97],[5.31,8.12],[8.55,11.87],[12.43,15.05]]]
+v3:["都会のいいところ",[["The city is exciting!","都会はわくわくします。"],["It has more culture than the country.","いなかよりも文化にふれる機会が多いです。"],["There are many museums and restaurants.","美術館や博物館、レストランがたくさんあります。"],["Every night, there is theater and music.","毎晩、演劇や音楽が楽しめます。"],["And, there are more jobs.","それに、仕事ももっとたくさんあります。"]],"than the は弱く短く、more と culture を強く。",[[0,2.05],[2.29,4.97],[5.31,8.12],[8.55,11.87],[12.43,15.05]]],
+v4:["夜の過ごし方",[["In Washington, D.C. people do many things in the evening.","ワシントンD.C.では、人々は夜にいろいろなことをします。"],["They go listen to music.","音楽を聴きに行きます。"],["They eat at a restaurant.","レストランで食事をします。"],["They go to the theater.","劇場に行きます。"],["Tonight I am going to the theater with my friends.","今夜、私は友達と劇場に行きます。"]],"eat at a は「イータタ」のように3語をつなげて。",[[0.01,4.17],[4.49,6.46],[6.58,8.67],[8.81,10.38],[10.58,14.19]]],
+v5:["変わりやすい天気",[["Here in Washington, D.C., the weather changes often.","ここワシントンD.C.では、天気がよく変わります。"],["One day is cold and windy.","ある日は寒くて風が強いです。"],["But the next day is warm and sunny!","でも次の日は暖かくて晴れています。"],["So, every day I check the forecast.","だから、私は毎日天気予報を確認します。"]],"next day は t を止めるだけ。cold and は「コウルダン」のように。",[[0.01,4.42],[4.6,7.31],[7.67,10.83],[12.37,14.96]]],
+v6:["いなかのいいところ",[["But the country has more nature!","でも、いなかのほうが自然が豊かです。"],["It's peaceful and beautiful.","のどかで美しいです。"],["There are more trees and mountains.","木や山がもっとたくさんあります。"],["The air is clean.","空気がきれいです。"],["You can go hiking and camping.","ハイキングやキャンプに行けます。"]],"There are は弱く短く、more trees を強く。男の人の声です。",[[0.01,2.32],[2.57,5.44],[6.22,9.31],[9.88,11.4],[11.68,14.31]]],
+v7:["挑戦を続ける",[["You know, Kelly, not too long ago, I didn't feel very good about my life.","ねえケリー、少し前まで、私は自分の生活にあまり満足していませんでした。"],["I had to make a change.","変わらなければなりませんでした。"],["So, I took some chances.","だから、思いきって挑戦しました。"],["Sometimes I succeeded.","うまくいったこともありました。"],["Sometimes I failed.","失敗したこともありました。"],["But I will never stop trying.","でも、挑戦することは決してやめません。"]],"make a change は「メイカ」とつなげて。never を強く。",[[0.01,6.03],[6.08,8.69],[8.71,11.47],[11.68,14.21],[14.24,16.12],[16.12,19.64]]],
+v8:["長く住んでいる街",[["I have lived in Washington, D.C. for a long time now.","私はもう長い間ワシントンD.C.に住んでいます。"],["And I have done a lot.","そして、たくさんのことをしてきました。"],["I feel that I know this city pretty well.","この街のことはかなりよく知っていると感じます。"]],"lived in は「リヴディン」のように d と in をつなげて。",[[0.01,4.44],[5.15,7.08],[8.04,11.17]]],
+v9:["はじめてのニュース",[["Today at work I am reading the news for the first time.","今日、私は職場で初めてニュースを読みます。"],["I am really nervous.","とても緊張しています。"],["But my boss, Ms. Weaver, is here to help me.","でも、上司のウィーバーさんがここで助けてくれます。"]],"first time は t を1回だけ。「ファースタイム」のように。",[[0.01,4.62],[4.64,6.42],[6.48,10.41]]],
+v10:["友達の誕生日",[["I forgot Marsha's birthday!","マーシャの誕生日を忘れていました。"],["And I don't get my paycheck until next week.","それに、来週まで給料が入りません。"],["I know. I'll make her a gift.","そうだ。プレゼントを作ってあげよう。"],["I'll just have to borrow a couple of things.","いくつか借りなければならないけれど。"]],"make her a は「メイカラ」のように、her を弱くつなげて。",[[0.01,2.37],[2.5,5.35],[5.46,8.43],[8.84,11.6]]],
+v11:["ルームメート",[["Marsha is the nicest person I know in this city.","マーシャは、この街で私が知っているいちばん親切な人です。"],["Sometimes she worries too much.","ときどき心配しすぎます。"],["And she says I'm the messiest cook she knows.","そして、私ほど散らかして料理をする人は知らないと言います。"],["But we are great roommates.","でも、私たちはとてもよいルームメートです。"]],"nicest と messiest は最初を強く。最後の st は軽く。",[[0.01,4.52],[4.62,7.78],[8.14,12.41],[12.53,15.22]]],
+v12:["お祭りを見つけた日",[["I was at work.","私は仕事中でした。"],["And I wanted a break.","そして、休憩したくなりました。"],["So, I walked and walked and walked … and walked.","だから、歩いて、歩いて、歩いて、また歩きました。"],["Then, I saw something!","すると、何かが見えました。"],["It was a festival -- a big festival!","お祭りでした。大きなお祭りです。"]],"walked の ed は t の音。walked and は「ウォークタン」のように。",[[0.01,1.33],[1.45,3.12],[3.21,8.02],[8.03,9.95],[10.13,13.47]]],
+v13:["仕事を休む日",[["I am sure that today, in Washington, D.C., there are a lot of great things to do.","今日、ワシントンD.C.には、きっとすてきなことがたくさんあります。"],["But I am not doing any of them.","でも、私はそのどれもしていません。"],["I am sick.","病気なのです。"],["Right now, I'm going to call my boss and tell her I cannot come in to work.","今から上司に電話して、仕事に行けないと伝えます。"]],"any of them は「エニオヴェム」と一息で。tell her の h は弱く。",[[0.01,7.47],[7.8,10.97],[11.69,13.1],[14.03,19.75]]]
 };
 {
 const item=p=>P[p]||V[p];
@@ -180,20 +193,20 @@ function pick(){
  const weak=seen.sort((a,b)=>S.rate[a]-S.rate[b]||(last[a]||'').localeCompare(last[b]||''))[0];
  return weak!==undefined&&(fresh<0||n%4===3)?[weak,'復習']:[fresh,'新しい英文'];
 }
-let cur=0,step=0,played=false,busy=false,rec=null,url='';
+let alt=null,cur=0,step=0,played=false,busy=false,rec=null,url='';
 function streak(){let n=0,d=new Date;if(!S.done[day(d)])d.setDate(d.getDate()-1);while(S.done[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function show(id){for(const s of['home','train','fin'])$(s).hidden=s!==id;scrollTo(0,0)}
 function home(){
- const t=S.done[day()],[p,k]=t&&P[t.p]?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
+ const t=S.done[day()],[p,k]=alt!==null?[alt,alt in S.rate?'前に練習した英文':'新しい英文']:t&&P[t.p]?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
  $('total').textContent=n?`これまで${n}日練習${st>1?`・${st}日連続`:''}`:'お手本の声を、影のように追いかけよう。';
- $('kind').textContent=k;$('ttl').textContent=item(p)[0];$('go').textContent=t&&P[t.p]?'もう一度練習する':'今日の5分をはじめる';
+ $('kind').textContent=k;$('ttl').textContent=item(p)[0];$('go').textContent=t&&P[t.p]?alt!==null?'この英文を練習する':'もう一度練習する':'今日の5分をはじめる';
  $('share').hidden=!t;$('smsg').textContent='';
  const d=new Date,y=d.getFullYear(),m=d.getMonth();$('mon').textContent=`${m+1}月の記録`;
  let h=[...'日月火水木金土'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const x=day(new Date(y,m,i));h+=`<b class="${S.done[x]?'d':''} ${x===day()?'t':''}">${i}</b>`}
  $('cal').innerHTML=h;
- const row=(i,t)=>`<button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button>`;
- $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
+ const row=(i,t)=>`<div class="item"><button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button><button class="to" data-p="${i}" data-only="1" aria-label="${t}をシャドウイングだけ練習する">シャドウイング</button></div>`;
+ $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vsum').textContent=`${Object.keys(V).length}本から選ぶ`;$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
  show('home')}
 
 // ---- 練習 ----
@@ -254,9 +267,12 @@ async function record(){
  setTimeout(()=>{if(rec===r&&r.m.state!=='inactive')r.m.stop()},1200)}
 function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');if(V[p]){tape.src=`voice/${p}.mp3`;tape.load()}draw()}
 $('go').onclick=()=>begin(cur);
-$('short').onclick=()=>{begin(cur);step=3;draw()};
+const shadow=()=>{step=3;draw()};
+$('short').onclick=()=>{begin(cur);shadow()};
+// 完了しなくても、まだ練習していない次の英文に替える。記録はしない
+$('swap').onclick=()=>{const o=P.map((_,i)=>(cur+1+i)%P.length).filter(i=>i!==cur);alt=o.find(i=>!(i in S.rate))??o[0];home()};
 $('loop').onclick=()=>{S.loop=!S.loop;save();drawLoop();if(busy)awake(S.loop)};
-$('list').onclick=$('vlist').onclick=e=>{const b=e.target.closest('[data-p]');if(b)begin(V[b.dataset.p]?b.dataset.p:+b.dataset.p)};
+$('list').onclick=$('vlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;begin(V[b.dataset.p]?b.dataset.p:+b.dataset.p);if(b.dataset.only)shadow()};
 $('play').onclick=()=>step===4?record():play();
 $('txt').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;if(busy){stop();await new Promise(r=>setTimeout(r,30))}busy=false;const i=+b.dataset.s;play([lines()[i]],speedNow(),i)};
 $('next').onclick=()=>{step++;draw()};
@@ -264,7 +280,7 @@ $('quit').onclick=()=>{stop();endRec();home()};
 $('model').onclick=()=>{if(!rec)play()};
 $('mine').onplay=()=>{if(busy)stop()};
 $('rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;stop();endRec();$('mine').pause();
- const r=+b.dataset.r;S.rate[cur]=r;if(!V[cur]||!S.done[day()])S.done[day()]={p:cur,r};save();
+ const r=+b.dataset.r;S.rate[cur]=r;if(P[cur])alt=null;if(!V[cur]||!S.done[day()])S.done[day()]={p:cur,r};save();
  $('fmsg').textContent=`「${item(cur)[0]}」を練習しました。`+['',V[cur]?'また選んで、くり返し練習してね。':'この英文は、また復習に出します。','くり返すともっと楽に言えるよ。','次は設定で少し速くしてみてもいいかも。'][r];show('fin')};
 $('back').onclick=home;
 $('speed').value=S.speed;$('speed').onchange=e=>{S.speed=e.target.value;save()};
