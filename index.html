@@ -154,13 +154,16 @@ function loadVoices(){
  const old=en.find(v=>v.voiceURI===S.voice),now=old&&voices.find(v=>same(v)===same(old));if(now)$('voice').value=now.voiceURI;
 }
 const tape=new Audio();tape.preload='auto';
-function stop(){run++;syn?.cancel();tape.pause();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
+// 読み上げを使ったときだけ止める。iPhoneでは cancel() が録音の再生にも影響するおそれがあるため
+let talking=false;
+function stop(){run++;if(talking){talking=false;syn.cancel()}tape.pause();document.querySelectorAll('.wave').forEach(w=>w.closest('#train')&&w.classList.remove('on'));mark(-1)}
 function mark(i){document.querySelectorAll('.s').forEach((e,n)=>e.classList.toggle('now',n===i))}
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}
 // 文ごとに読み上げる。途中で止めたら false
 function speak(list,rate,on=()=>{}){
  stop();const me=run;hold=[];
  if(!syn)return Promise.resolve(false);
+ talking=true;syn.cancel();
  return new Promise(done=>{
   const step=i=>{
    if(me!==run)return done(false);if(i>=list.length){mark(-1);return done(true)}
@@ -171,22 +174,38 @@ function speak(list,rate,on=()=>{}){
   setTimeout(()=>step(0),60)});
 }
 
+// 人の声の音声は先に全部読み込んでおく。読み込む前に押されたら、そのままURLから流す
+const clips={},file=p=>`voice/${p}.mp3`;
+async function load(p){
+ tape.src=clips[p]||file(p);tape.load();if(clips[p])return;
+ try{const r=await fetch(file(p));if(!r.ok)return;clips[p]=URL.createObjectURL(await r.blob());
+  if(cur===p&&!busy){tape.src=clips[p];tape.load()}}catch{}}
 // 人の声を流す。設定の速さは 0.8 を元の速さとする。途中で止めたら false
+// くり返しは止めて流し直さず、audio の loop で続ける(音声の最後に約1秒の無音がある)。iPhoneで2周目から音が消えるのを防ぐため
+let heard=0;
 function clip(base,n,rate,on){
- stop();const me=run,T=V[cur][3],end=T[base+n-1][1];
+ stop();const me=run,T=V[cur][3],end=T[base+n-1][1],whole=n===T.length;
  return new Promise(done=>{
-  let ready=false,now=-1,timer;
-  const fin=ok=>{clearInterval(timer);if(me===run)tape.pause();done(ok)};
+  let ready=false,now=-1,timer,pos=-1,tries=0;heard=Date.now();
+  const fin=ok=>{clearInterval(timer);tape.loop=false;if(me===run)tape.pause();done(ok)};
   const fail=()=>{if(me===run)$('msg').textContent='音声を再生できませんでした。通信を確認して、もう一度押してみてね。';fin(false)};
   const seek=()=>{if(tape.readyState<1)return;tape.currentTime=T[base][0];tape.playbackRate=rate/.8;ready=true};
+  const start=()=>{tape.loop=whole&&looping();seek();tape.play().catch(()=>{if(me===run&&!tries)fail()})};
   if(tape.error)tape.load();
-  seek();tape.play().catch(()=>{if(me===run)fail()});
+  start();
   timer=setInterval(()=>{
    if(me!==run)return fin(false);
    if(tape.error)return fail();
    if(!ready)return seek();
+   const t=tape.currentTime,again=whole&&looping();
+   if(t!==pos){pos=t;heard=Date.now()}
+   // 3秒進まなければ読み込み直して続ける。3回続けてだめなら止める
+   else if(Date.now()-heard>3000*(tries+1)){if(++tries>3)return fail();ready=false;tape.load();return start()}
    if(tape.seeking)return;
-   const t=tape.currentTime;if(t>=end||tape.ended)return fin(true);
+   if(tries&&Date.now()-heard<100&&t>T[base][0]+1){tries=0}
+   tape.loop=again;
+   if(tape.ended||(t>=end&&!again))return fin(true);
+   if(t>=end){if(now!==-1){now=-1;$('wave').classList.remove('on');mark(-1)}return}
    let i=base;while(i+1<base+n&&t>=T[i+1][0])i++;
    if(!tape.paused&&i!==now){now=i;on(i-base)}},30)});
 }
@@ -232,6 +251,7 @@ function drawTime(){
 function count(){
  const now=Date.now(),s=Math.min(2,(now-last)/1000),d=day();last=now;
  if(step!==3||$('train').hidden)return;
+ if(V[cur]&&now-heard>1500)return; // 音が進んでいない間は数えない
  if(!S.shadow||S.shadow.d!==d)S.shadow={d,s:0};
  S.shadow.s+=s;
  if(S.shadow.s>=GOAL&&!S.done[d]){S.done[d]={p:cur,r:0};if(mine(cur))alt=null;$('msg').textContent='5分達成!今日の練習を記録したよ。'}
@@ -284,7 +304,7 @@ async function record(){
   $('msg').textContent='録音はこの画面だけに残り、どこにも送られません。';rec=null};
  r.m.start();const go=play();$('msg').textContent='録音中…';await go;
  setTimeout(()=>{if(rec===r&&r.m.state!=='inactive')r.m.stop()},1200)}
-function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');if(V[p]){tape.src=`voice/${p}.mp3`;tape.load()}draw()}
+function begin(p){cur=p;step=0;if(url)URL.revokeObjectURL(url);url='';$('mine').removeAttribute('src');session('playback');if(V[p])load(p);draw()}
 $('go').onclick=()=>begin(cur);
 const shadow=()=>{step=3;draw()};
 $('short').onclick=()=>{begin(cur);shadow()};
