@@ -67,6 +67,7 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
   <div id="txt"></div><div class="tip" id="tip"></div>
   <button class="big gap" id="play"></button>
   <button class="gap" id="loop" style="width:100%" hidden></button>
+  <p id="time" class="sm gap" hidden></p>
   <p id="msg" class="sm" role="status"></p>
   <div id="cmp" hidden><p class="sm gap">自分の声</p><audio id="mine" controls playsinline></audio><button class="gap" id="model" style="width:100%">お手本を聞く</button></div>
   <div id="rate" class="gap" hidden><p>今日の手ごたえは?</p><div class="row gap"><button data-r="1">むずかしい</button><button data-r="2">まあまあ</button><button data-r="3">言えた!</button></div></div>
@@ -131,6 +132,8 @@ v13:["仕事を休む日",[["I am sure that today, in Washington, D.C., there ar
 const item=p=>P[p]||V[p];
 // 今日の英文を出す素材。S.src が 'v' なら人の声、それ以外は読み上げ
 const pool=()=>S.src==='v'?Object.keys(V):P.map((_,i)=>i),mine=p=>pool().includes(p);
+// 手ごたえを選んだか、シャドウイング5分で完了した英文
+const tried=p=>p in S.rate||Object.values(S.done).some(t=>t.p===p);
 const $=i=>document.getElementById(i),KEY='kagetore1',syn=window.speechSynthesis;
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 let S={done:{},rate:{},speed:'.8',voice:'',loop:false,src:'p'};
@@ -190,16 +193,16 @@ function clip(base,n,rate,on){
 
 // ---- 今日の英文:新しい英文3回ごとに、苦手な英文の復習を1回 ----
 function pick(){
- const seen=pool().filter(p=>p in S.rate),fresh=pool().find(p=>!(p in S.rate)),n=Object.keys(S.done).length;
+ const seen=pool().filter(tried),fresh=pool().find(p=>!tried(p)),g=p=>S.rate[p]||2,n=Object.keys(S.done).length;
  const last={};Object.keys(S.done).sort().forEach(d=>last[S.done[d].p]=d);
- const weak=seen.sort((a,b)=>S.rate[a]-S.rate[b]||(last[a]||'').localeCompare(last[b]||''))[0];
+ const weak=seen.sort((a,b)=>g(a)-g(b)||(last[a]||'').localeCompare(last[b]||''))[0];
  return weak!==undefined&&(fresh===undefined||n%4===3)?[weak,'復習']:[fresh,'新しい英文'];
 }
 let alt=null,cur=0,step=0,played=false,busy=false,rec=null,url='';
 function streak(){let n=0,d=new Date;if(!S.done[day(d)])d.setDate(d.getDate()-1);while(S.done[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function show(id){for(const s of['home','train','fin'])$(s).hidden=s!==id;scrollTo(0,0)}
 function home(){
- const t=S.done[day()],[p,k]=alt!==null?[alt,alt in S.rate?'前に練習した英文':'新しい英文']:t&&mine(t.p)?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
+ const t=S.done[day()],[p,k]=alt!==null?[alt,tried(alt)?'前に練習した英文':'新しい英文']:t&&mine(t.p)?[t.p,'今日は完了']:pick(),n=Object.keys(S.done).length,st=streak();cur=p;
  $('total').textContent=n?`これまで${n}日練習${st>1?`・${st}日連続`:''}`:'お手本の声を、影のように追いかけよう。';
  $('kind').textContent=k;$('ttl').textContent=item(p)[0];document.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.src==='v')===(S.src==='v')));$('go').textContent=t&&mine(t.p)?alt!==null?'この英文を練習する':'もう一度練習する':'今日の5分をはじめる';
  $('share').hidden=!t;$('smsg').textContent='';
@@ -207,7 +210,7 @@ function home(){
  let h=[...'日月火水木金土'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const x=day(new Date(y,m,i));h+=`<b class="${S.done[x]?'d':''} ${x===day()?'t':''}">${i}</b>`}
  $('cal').innerHTML=h;
- const row=(i,t)=>`<div class="item"><button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]}</span></button><button class="to" data-p="${i}" data-only="1" aria-label="${t}をシャドウイングだけ練習する">シャドウイング</button></div>`;
+ const row=(i,t)=>`<div class="item"><button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]||(tried(i)?'練習した':'')}</span></button><button class="to" data-p="${i}" data-only="1" aria-label="${t}をシャドウイングだけ練習する">シャドウイング</button></div>`;
  $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vsum').textContent=`${Object.keys(V).length}本から選ぶ`;$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
  show('home')}
 
@@ -220,6 +223,20 @@ const STEP=[
  ['録音して聞きくらべ','お手本を追いかけて声を出そう。お手本が終わると録音も止まるよ。','録音スタート']];
 const lines=()=>item(cur)[1].map(x=>x[0]);
 const speedNow=()=>step===2?Math.max(.6,+S.speed-.1):+S.speed;
+// ---- 練習時間:シャドウイングの画面でお手本を流した時間を1日ごとに合計し、5分でその日を完了にする ----
+const GOAL=300;
+let last=0;
+function drawTime(){
+ const s=S.shadow&&S.shadow.d===day()?Math.floor(S.shadow.s):0;
+ $('time').hidden=step!==3;$('time').textContent=`今日のシャドウイング ${Math.floor(s/60)}分${pad(s%60)}秒。`+(S.done[day()]?'今日の練習は記録ずみだよ。':'合計5分で今日の練習は完了!')}
+function count(){
+ const now=Date.now(),s=Math.min(2,(now-last)/1000),d=day();last=now;
+ if(step!==3||$('train').hidden)return;
+ if(!S.shadow||S.shadow.d!==d)S.shadow={d,s:0};
+ S.shadow.s+=s;
+ if(S.shadow.s>=GOAL&&!S.done[d]){S.done[d]={p:cur,r:0};if(mine(cur))alt=null;$('msg').textContent='5分達成!今日の練習を記録したよ。'}
+ save();drawTime()}
+
 // ---- くり返し:シャドウイングの画面だけ。止めるまで続ける ----
 const looping=()=>S.loop&&step===3;
 function drawLoop(){$('loop').hidden=step!==3;$('loop').setAttribute('aria-pressed',!!S.loop);$('loop').textContent=S.loop?'くり返し:オン(止めるまで続くよ)':'くり返し:オフ'}
@@ -236,17 +253,17 @@ function draw(){
  $('bar').innerHTML=STEP.map((_,i)=>`<i class="${i<=step?'y':''}"></i>`).join('');
  $('txt').innerHTML=step===1||step===2?item(cur)[1].map((x,i)=>`<button class="s" data-s="${i}"><span lang="en">${x[0]}</span>${step===1?`<small>${x[1]}</small>`:''}</button>`).join(''):'';
  $('tip').hidden=step!==1&&step!==2;$('tip').textContent='音のコツ:'+item(cur)[2];
- $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;drawLoop();
+ $('wave').classList.toggle('two',step>1);$('cmp').hidden=true;$('rate').hidden=true;drawLoop();drawTime();
  $('next').hidden=step===4;$('next').textContent='次へ';show('train')}
 function endRec(){if(rec){const r=rec;rec=null;r.drop=true;try{r.m.state!=='inactive'&&r.m.stop()}catch{}r.s.getTracks().forEach(t=>t.stop())}session('playback')}
 async function play(list=lines(),rate=speedNow(),base=0){
  if(busy){stop();return}
  busy=true;$('mine').pause();$('msg').textContent='';$('play').textContent='止める';
- let me,ok;
+ let me,ok;last=Date.now();const clock=step===3&&setInterval(count,1000);
  do{if(looping())awake(true);
   const on=i=>{$('wave').classList.add('on');mark(base+i)},pr=V[cur]?clip(base,list.length,rate,on):speak(list,rate,on);me=run;ok=await pr;
   if(ok&&me===run)$('wave').classList.remove('on')}while(ok&&await rest(me));
- awake(false);
+ awake(false);if(clock){clearInterval(clock);count()}
  if(me!==run&&busy===false)return ok;
  $('wave').classList.remove('on');mark(-1);busy=false;
  $('play').textContent=step===4?(url?'録音しなおす':'録音スタート'):'もう一度';
@@ -273,7 +290,7 @@ const shadow=()=>{step=3;draw()};
 $('short').onclick=()=>{begin(cur);shadow()};
 document.querySelector('.src').onclick=e=>{const b=e.target.closest('[data-src]');if(!b)return;S.src=b.dataset.src;alt=null;save();home()};
 // 完了しなくても、まだ練習していない次の英文に替える。記録はしない
-$('swap').onclick=()=>{const a=pool(),n=a.indexOf(cur)+1,o=[...a.slice(n),...a.slice(0,n)].filter(i=>i!==cur);alt=o.find(i=>!(i in S.rate))??o[0];home()};
+$('swap').onclick=()=>{const a=pool(),n=a.indexOf(cur)+1,o=[...a.slice(n),...a.slice(0,n)].filter(i=>i!==cur);alt=o.find(i=>!tried(i))??o[0];home()};
 $('loop').onclick=()=>{S.loop=!S.loop;save();drawLoop();if(busy)awake(S.loop)};
 $('list').onclick=$('vlist').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;begin(V[b.dataset.p]?b.dataset.p:+b.dataset.p);if(b.dataset.only)shadow()};
 $('play').onclick=()=>step===4?record():play();
