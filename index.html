@@ -48,13 +48,13 @@ audio{width:100%;margin-top:12px}.gap{margin-top:12px}
   <button class="big" id="go"></button><p class="sm gap">5ステップ・約5分。イヤホンがおすすめ。</p>
   <button class="gap" id="short" style="width:100%">シャドウイングだけ練習する</button>
   <button class="gap" id="swap" style="width:100%">別の英文にかえる</button></div>
- <div class="card"><h2>人の声で練習</h2><p class="sm">アメリカ英語の話者が話した音声だよ。上で「人の声」を選ぶと、今日の英文もこの中から出るよ。</p>
-  <details><summary id="vsum"></summary><div class="list" id="vlist"></div></details>
-  <p class="sm gap">音声と英文: <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener">VOA Learning English</a>(learningenglish.voanews.com)</p></div>
+ <div class="card"><h2>英文を選ぶ</h2><p class="sm">好きな英文を選んで練習できるよ。</p>
+  <details><summary id="vsum"></summary><p class="sm">アメリカ英語の話者が話した音声だよ。</p><div class="list" id="vlist"></div>
+  <p class="sm gap">音声と英文: <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener">VOA Learning English</a>(learningenglish.voanews.com)</p></details>
+  <details><summary id="psum"></summary><div class="list" id="list"></div></details></div>
  <div class="card"><h2 id="mon"></h2><div class="cal" id="cal"></div>
   <button class="gap" id="share" style="width:100%">今日の記録を家族に送る</button><p class="sm" id="smsg" role="status"></p></div>
- <div class="card"><details><summary>ほかの英文を選ぶ</summary><div class="list" id="list"></div></details>
- <details><summary>声と速さの設定</summary>
+ <div class="card"><details><summary>声と速さの設定</summary>
   <label for="voice">お手本の声</label><select id="voice"></select>
   <label for="speed">シャドウイングの速さ</label><select id="speed"><option value=".7">ゆっくり(0.7)</option><option value=".8">ややゆっくり(0.8)</option><option value=".9">少しゆっくり(0.9)</option><option value="1">ふつう(1.0)</option><option value="1.1">速め(1.1)</option></select>
   <button class="gap" id="try">声をためす</button>
@@ -211,7 +211,7 @@ function home(){
  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const x=day(new Date(y,m,i));h+=`<b class="${S.done[x]?'d':''} ${x===day()?'t':''}">${i}</b>`}
  $('cal').innerHTML=h;
  const row=(i,t)=>`<div class="item"><button data-p="${i}"><span>${t}</span><span class="sm">${['','むずかしい','まあまあ','言えた'][S.rate[i]||0]||(tried(i)?'練習した':'')}</span></button><button class="to" data-p="${i}" data-only="1" aria-label="${t}をシャドウイングだけ練習する">シャドウイング</button></div>`;
- $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vsum').textContent=`${Object.keys(V).length}本から選ぶ`;$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
+ $('list').innerHTML=P.map((x,i)=>row(i,`${i+1}. ${x[0]}`)).join('');$('vsum').textContent=`人の声(${Object.keys(V).length}本)`;$('psum').textContent=`読み上げ(${P.length}本)`;$('vlist').innerHTML=Object.keys(V).map(k=>row(k,V[k][0])).join('');
  show('home')}
 
 // ---- 練習 ----
